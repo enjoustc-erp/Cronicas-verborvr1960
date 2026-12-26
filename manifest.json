@@ -1,0 +1,25 @@
+{
+  "name": "Crónicas del Verbo: Acto I (RVR1960)",
+  "short_name": "Crónicas Verbo",
+  "description": "Acto I interactivo en formato horizontal estilo Genshin Impact: video de la Creación (Génesis 1:1–2:3) con pausas automáticas y preguntas RVR1960.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <title>Crónicas del Verbo: Acto I — La Creación (RVR1960)</title>
+  <style>
+    :root {
+      --bg-void: #0a1020;
+      --genshin-dark: rgba(18, 25, 42, 0.86);
+      --genshin-panel: rgba(22, 31, 52, 0.90);
+      --genshin-gold: #e8cfa0;
+      --genshin-gold-bright: #ffebb8;
+      --genshin-accent: #d3aa5c;
+      --anemo-cyan: #6ce5e8;
+      --ok: #46d984;
+      --warn: #f5a623;
+      --err: #ff5c6c;
+      --text: #f7f3e8;
+      --muted: #c2cadc;
+      --font-scale: 1;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg-void);
+      font-family: 'Segoe UI', 'Trebuchet MS', system-ui, sans-serif;
+      color: var(--text);
+    }
+
+    /* Fullscreen Stage Wrapper */
+    #stage {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      overflow: hidden; background: #070c18;
+    }
+
+    /* Video Layer & Fallback Genshin Anime Canvas */
+    #creation-video, #anime-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    #creation-video { z-index: 2; display: none; background: #000; }
+    #anime-canvas { z-index: 1; }
+
+    /* Subtle cinematic vignette */
+    #vignette {
+      position: absolute; inset: 0; z-index: 4; pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(8,13,26,0.72) 0%, rgba(8,13,26,0) 20%, rgba(8,13,26,0) 64%, rgba(8,13,26,0.88) 100%);
+    }
+
+    /* Golden Genshin Flash FX */
+    #flash-fx {
+      position: absolute; inset: 0; z-index: 12; pointer-events: none;
+      background: radial-gradient(circle, rgba(255,244,205,0.92) 0%, rgba(232,207,160,0.35) 55%, rgba(255,255,255,0) 100%);
+      opacity: 0; transition: opacity 0.85s ease-out;
+    }
+
+    /* Portrait Rotation Helper Banner (non-blocking, encourages horizontal) */
+    #rotate-hint {
+      position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+      z-index: 65; display: none;
+      background: rgba(20, 28, 48, 0.94);
+      border: 1.5px solid var(--genshin-gold);
+      border-radius: 999px; padding: 6px 14px;
+      font-size: 0.78rem; font-weight: 700; color: var(--genshin-gold-bright);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+      white-space: nowrap;
+    }
+    @media (orientation: portrait) {
+      #rotate-hint { display: flex; align-items: center; gap: 6px; }
+    }
+
+    /* =====================================================================
+       GENSHIN IMPACT STYLE TOP BAR (SLIM, NEVER OVERLAPS)
+       ===================================================================== */
+    #top-bar {
+      position: absolute; top: 0; left: 0; right: 0; height: 48px;
+      padding: 6px 12px; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: linear-gradient(180deg, rgba(11,17,32,0.88) 0%, rgba(11,17,32,0) 100%);
+    }
+    .quest-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--genshin-dark);
+      border: 1px solid rgba(232, 207, 160, 0.55);
+      border-radius: 999px; padding: 4px 12px 4px 8px;
+      backdrop-filter: blur(8px);
+      max-width: 52vw;
+    }
+    .diamond-icon {
+      width: 18px; height: 18px; flex-shrink: 0;
+      background: linear-gradient(135deg, #fff1c2, #d3aa5c);
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      box-shadow: 0 0 10px rgba(232,207,160,0.8);
+    }
+    #hud-title {
+      font-size: calc(0.8rem * var(--font-scale));
+      font-weight: 800; color: var(--genshin-gold-bright);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    #hud-mode-tag {
+      font-size: 0.68rem; color: var(--anemo-cyan); font-weight: 700;
+      padding-left: 6px; border-left: 1px solid rgba(232,207,160,0.3);
+      white-space: nowrap;
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 5px; }
+    .g-btn {
+      background: var(--genshin-dark);
+      color: var(--text);
+      border: 1px solid rgba(232, 207, 160, 0.52);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: calc(0.73rem * var(--font-scale));
+      font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.12s, border-color 0.2s, background 0.2s;
+      white-space: nowrap;
+    }
+    .g-btn:hover { border-color: var(--genshin-gold-bright); background: rgba(34,47,78,0.92); }
+    .g-btn:active { transform: scale(0.94); }
+    .g-btn.gold {
+      background: linear-gradient(135deg, #f3dca5, #c49541);
+      color: #141b2d; border-color: #fff5d6;
+    }
+
+    /* =====================================================================
+       CONSTELLATION TIMELINE (8 DAYS CHECKPOINTS)
+       ===================================================================== */
+    #timeline-bar {
+      position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+      width: min(88vw, 720px); z-index: 25;
+      background: rgba(14, 20, 36, 0.78);
+      border: 1px solid rgba(232, 207, 160, 0.4);
+      border-radius: 999px; padding: 6px 14px;
+      display: flex; align-items: center; gap: 10px;
+      backdrop-filter: blur(6px);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    #timeline-bar.hidden { opacity: 0; pointer-events: none; transform: translate(-50%, 16px); }
+
+    .play-pill {
+      width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--genshin-gold);
+      background: rgba(232,207,160,0.16); color: var(--genshin-gold-bright);
+      font-size: 0.85rem; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .track-wrap {
+      position: relative; flex: 1; height: 22px; display: flex; align-items: center;
+    }
+    .track-line {
+      position: absolute; left: 0; right: 0; height: 4px; border-radius: 4px;
+      background: rgba(255,255,255,0.18); overflow: hidden;
+    }
+    #track-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--anemo-cyan), var(--genshin-gold-bright));
+      box-shadow: 0 0 10px var(--genshin-gold);
+    }
+    .star-node {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 14px; height: 14px; cursor: pointer;
+      background: #2b3858; border: 1.5px solid rgba(232,207,160,0.65);
+      clip-path: polygon(50% 0%, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0% 50%, 35% 35%);
+      transition: transform 0.2s, background 0.25s;
+    }
+    .star-node.done { background: var(--genshin-gold-bright); transform: translate(-50%, -50%) scale(1.18); }
+    .star-node.active { background: var(--anemo-cyan); transform: translate(-50%, -50%) scale(1.32); }
+
+    /* =====================================================================
+       GENSHIN × MILLIONAIRE PAUSE OVERLAY (HORIZONTAL WIDESCREEN, NO MODAL!)
+       ===================================================================== */
+    #quiz-overlay {
+      position: absolute; inset: 50px 14px 10px 14px; z-index: 35;
+      display: none; flex-direction: column; justify-content: space-between;
+      pointer-events: none;
+    }
+    #quiz-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+
+    /* Compact RVR1960 Scripture Ribbon (Top of paused video, never hides center) */
+    .scripture-ribbon {
+      pointer-events: auto;
+      margin: 0 auto; width: min(94%, 840px);
+      background: linear-gradient(90deg, rgba(14,20,36,0.2) 0%, rgba(16,24,44,0.84) 8%, rgba(16,24,44,0.84) 92%, rgba(14,20,36,0.2) 100%);
+      border-top: 1.5px solid rgba(232,207,160,0.75);
+      border-bottom: 1.5px solid rgba(232,207,160,0.75);
+      padding: 6px 18px; text-align: center;
+      backdrop-filter: blur(5px);
+      max-height: 28vh; overflow-y: auto;
+    }
+    .sr-head {
+      font-size: calc(0.72rem * var(--font-scale));
+      color: var(--anemo-cyan); font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .sr-verse {
+      font-size: calc(0.84rem * var(--font-scale));
+      line-height: 1.38; color: #fffaf0; text-shadow: 0 1px 4px rgba(0,0,0,0.95);
+    }
+    .blank-slot {
+      display: inline-block; min-width: 78px; padding: 0 5px;
+      border-bottom: 2px solid var(--anemo-cyan); color: var(--anemo-cyan);
+      font-weight: 900;
+    }
+
+    /* Lower-Third Genshin × Millionaire Question & 2x2 Options */
+    .lower-quiz {
+      pointer-events: auto;
+      margin: 0 auto; width: min(98%, 860px);
+    }
+    .q-banner {
+      position: relative;
+      background: linear-gradient(180deg, rgba(24,35,62,0.92) 0%, rgba(13,20,38,0.95) 100%);
+      border: 1.5px solid var(--genshin-gold);
+      clip-path: polygon(16px 0%, calc(100% - 16px) 0%, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0% 50%);
+      padding: 6px 26px; text-align: center; margin-bottom: 6px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.55);
+    }
+    .q-step {
+      font-size: calc(0.66rem * var(--font-scale));
+      color: var(--genshin-gold); font-weight: 800; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .q-text {
+      font-size: calc(0.84rem * var(--font-scale));
+      font-weight: 700; color: #fff; line-height: 1.25; margin-top: 1px;
+    }
+
+    .opts-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px;
+    }
+    @media (max-width: 520px) and (orientation: portrait) {
+      .opts-grid { grid-template-columns: 1fr; gap: 4px; }
+    }
+    .g-opt {
+      background: linear-gradient(180deg, rgba(22,33,58,0.90) 0%, rgba(12,18,34,0.94) 100%);
+      border: 1.5px solid rgba(232,207,160,0.72);
+      clip-path: polygon(13px 0%, calc(100% - 13px) 0%, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0% 50%);
+      color: var(--text);
+      padding: 6px 18px;
+      text-align: left;
+      font-size: calc(0.78rem * var(--font-scale));
+      font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 7px;
+      transition: transform 0.1s, background 0.2s;
+    }
+    .g-opt:active { transform: scale(0.98); }
+    .g-opt .opt-key {
+      color: var(--genshin-gold-bright); font-weight: 900; flex-shrink: 0;
+    }
+    .g-opt.locked {
+      background: linear-gradient(180deg, #f0a830 0%, #b56c0d 100%);
+      border-color: #fff3c4; color: #111829;
+    }
+    .g-opt.locked .opt-key { color: #111829; }
+    .g-opt.correct {
+      background: linear-gradient(180deg, #3de085 0%, #17944d 100%);
+      border-color: #d9ffe9; color: #082012;
+    }
+    .g-opt.correct .opt-key { color: #082012; }
+    .g-opt.wrong {
+      background: linear-gradient(180deg, #e84b5c 0%, #941926 100%);
+      border-color: #ffd4d8; color: #fff;
+    }
+
+    .quiz-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-top: 5px; padding: 0 8px;
+    }
+    #q-feedback {
+      flex: 1; font-size: calc(0.75rem * var(--font-scale));
+      font-weight: 700; color: var(--genshin-gold-bright);
+      background: rgba(12,18,34,0.85); border: 1px solid rgba(232,207,160,0.45);
+      border-radius: 999px; padding: 4px 12px; display: none;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* =====================================================================
+       INTRO & CODEX (GENSHIN CELESTIAL CARDS)
+       ===================================================================== */
+    .overlay-screen {
+      position: fixed; inset: 0; z-index: 60;
+      background: radial-gradient(circle at center, rgba(20,33,64,0.88) 0%, rgba(8,12,24,0.96) 85%);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .overlay-screen.open { display: flex; }
+
+    .celestial-card {
+      width: min(94vw, 600px); max-height: 90vh; overflow-y: auto;
+      background: rgba(16, 24, 44, 0.96);
+      border: 1.5px solid var(--genshin-gold);
+      border-radius: 16px; padding: 18px 20px; text-align: center;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+    }
+    .celestial-card h1 { margin: 4px 0 8px 0; color: var(--genshin-gold-bright); font-size: 1.32rem; }
+    .celestial-card p { color: var(--muted); font-size: 0.86rem; line-height: 1.48; margin: 6px 0; }
+
+    .start-actions {
+      display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px;
+    }
+    .codex-item {
+      text-align: left; background: rgba(10,16,30,0.82);
+      border-left: 3px solid var(--genshin-gold);
+      border-radius: 8px; padding: 9px 12px; margin-bottom: 8px;
+    }
+    .codex-item h4 { margin: 0 0 3px 0; color: var(--genshin-gold-bright); font-size: 0.88rem; }
+    .codex-item p { margin: 2px 0; font-size: 0.8rem; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- Genshin-style Cel-Shaded Creation Animation (Active automatically if no MP4 loaded) -->
+    <canvas id="anime-canvas"></canvas>
+
+    <!-- User's Generated Video Layer (Loads ./creacion.mp4 if present, or picked via button) -->
+    <video id="creation-video" playsinline webkit-playsinline preload="auto"></video>
+
+    <div id="vignette"></div>
+    <div id="flash-fx"></div>
+
+    <!-- Top Slim Bar -->
+    <div id="top-bar">
+      <div class="quest-badge">
+        <div class="diamond-icon"></div>
+        <div id="hud-title">Acto I · La Creación (Génesis 1:1–2:3)</div>
+        <div id="hud-mode-tag">Animación Genshin</div>
+      </div>
+      <div class="top-actions">
+        <button class="g-btn" id="btn-load-video" title="Cargar tu video MP4 de la Creación">📂 Video MP4</button>
+        <button class="g-btn" id="btn-voice">🔊 Voz</button>
+        <button class="g-btn" id="btn-font">A+</button>
+        <button class="g-btn" id="btn-codex">📜 0/8</button>
+        <button class="g-btn" id="btn-fs" title="Pantalla completa horizontal">⛶</button>
+      </div>
+    </div>
+
+    <!-- Hidden File Input for Loading creacion.mp4 directly from Phone -->
+    <input type="file" id="video-file-input" accept="video/mp4,video/*" style="display:none;" />
+
+    <!-- Pause & Question Overlay (Genshin × Millonario, Non-Blocking) -->
+    <div id="quiz-overlay">
+      <div class="scripture-ribbon">
+        <div class="sr-head" id="sr-head">✦ El Principio · Génesis 1:1-2 (RVR1960)</div>
+        <div class="sr-verse" id="sr-verse"></div>
+      </div>
+
+      <div class="lower-quiz">
+        <div class="q-banner">
+          <div class="q-step" id="q-step">✦ Paso 1 de 3 · Observación</div>
+          <div class="q-text" id="q-text"></div>
+        </div>
+        <div class="opts-grid" id="opts-grid"></div>
+        <div class="quiz-footer">
+          <div id="q-feedback"></div>
+          <div style="display:flex; gap:6px; margin-left:auto;">
+            <button class="g-btn" id="btn-read">🔊 Escuchar</button>
+            <button class="g-btn gold" id="btn-next" style="display:none;">Continuar ▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Constellation Timeline (8 Checkpoints) -->
+    <div id="timeline-bar">
+      <button class="play-pill" id="btn-play-pause" title="Reproducir / Pausar">▶</button>
+      <div class="track-wrap" id="track-wrap">
+        <div class="track-line"><div id="track-fill"></div></div>
+      </div>
+      <div id="day-counter" style="font-size:0.74rem; font-weight:800; color:var(--genshin-gold-bright); min-width:48px; text-align:right;">Día 0/7</div>
+    </div>
+  </div>
+
+  <!-- Portrait Hint -->
+  <div id="rotate-hint">📱 Gira tu celular a horizontal para mejor vista</div>
+
+  <!-- Intro Screen -->
+  <div class="overlay-screen open" id="intro-screen">
+    <div class="celestial-card">
+      <div style="color:var(--anemo-cyan); font-weight:800; font-size:0.74rem; letter-spacing:1.2px; text-transform:uppercase;">✦ Biblia Reina-Valera 1960 · Exactitud Estricta ✦</div>
+      <h1>Crónicas del Verbo: Acto I — La Creación</h1>
+      <p>Disfruta la secuencia animada de <strong>Génesis 1:1 – 2:3</strong> en pantalla horizontal. En cada día de la creación, el video <strong>se pausará automáticamente</strong> para mostrarte la cita exacta y hacerte preguntas interactivas sobre la escena.</p>
+      <p style="font-size:0.78rem; color:#9eb8e0;">Si ya descargaste el video generado, puedes cargarlo con <strong>📂 Cargar mi video MP4</strong> (o incluirlo como <code>creacion.mp4</code> en la carpeta); si no, la animación estilo <em>Genshin Impact</em> se reproducirá automáticamente.</p>
+      <div class="start-actions">
+        <button class="g-btn" id="btn-intro-video" style="padding:10px 16px; font-size:0.86rem;">📂 Cargar mi video MP4</button>
+        <button class="g-btn gold" id="btn-start" style="padding:10px 22px; font-size:0.92rem;">✦ Comenzar Acto I</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Codex Screen -->
+  <div class="overlay-screen" id="codex-screen">
+    <div class="celestial-card" style="text-align:left;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h1 style="margin:0; font-size:1.1rem;">📜 Códice RVR1960 — Acto I</h1>
+        <button class="g-btn" id="btn-codex-close">Cerrar</button>
+      </div>
+      <div id="codex-list"></div>
+      <div style="margin-top:12px; display:flex; justify-content:space-between;">
+        <button class="g-btn" id="btn-reset">↺ Reiniciar Acto I</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+
+  // =========================================================================
+  // STRICT RVR1960 DATABASE — GENESIS 1:1 – 2:3 (8 CREATION CHECKPOINTS)
+  // =========================================================================
+  const STAGES = [
+    {
+      id: 0,
+      cueRatio: 0.06,
+      label: "El Principio",
+      ref: "Génesis 1:1-2 (RVR1960)",
+      verse: "En el principio creó Dios los cielos y la tierra. Y la tierra estaba desordenada y vacía, y las tinieblas estaban sobre la faz del abismo, y el Espíritu de Dios se movía sobre la faz de las aguas.",
+      observeQ: "¿Qué ves moverse sobre las aguas oscuras antes de la primera palabra creadora?",
+      observeOpts: [
+        "El Espíritu de Dios sobre la faz de las aguas en medio de las tinieblas",
+        "Un sol brillante sobre montañas llenas de bosques",
+        "Barcos navegando sobre un mar iluminado",
+        "Ciudades antiguas ya habitadas"
+      ],
+      observeCorrect: 0,
+      blankWord: "principio",
+      blankHint: "Palabra inicial que marca el origen absoluto creado por Dios.",
+      blankOpts: ["principio", "tiempo", "universo", "silencio"],
+      teachingQ: "¿Cuál es la enseñanza central de Génesis 1:1-2?",
+      teachingOpts: [
+        "Dios es eterno, soberano y creador absoluto de todo lo que existe",
+        "La materia existía desde siempre antes de Dios",
+        "El universo apareció por casualidad sin diseño",
+        "Las aguas crearon a los cielos por sí mismas"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "Dios es eterno, soberano y creador absoluto de todo lo que existe; su Espíritu estaba presente desde el origen."
+    },
+    {
+      id: 1,
+      cueRatio: 0.18,
+      label: "Día 1 · Sea la Luz",
+      ref: "Génesis 1:3-5 (RVR1960)",
+      verse: "Y dijo Dios: Sea la luz; y fue la luz. Y vio Dios que la luz era buena; y separó Dios la luz de las tinieblas. Y llamó Dios a la luz Día, y a las tinieblas llamó Noche. Y fue la tarde y la mañana un día.",
+      observeQ: "¡Has visto el destello iluminando el abismo! ¿Cómo trajo Dios la luz a la existencia?",
+      observeOpts: [
+        "Por el poder directo de su Palabra: 'Sea la luz; y fue la luz'",
+        "Encendiendo el sol que ya estaba creado",
+        "Por un choque de rocas en el océano",
+        "Esperando millones de años sin hablar"
+      ],
+      observeCorrect: 0,
+      blankWord: "separó",
+      blankHint: "Acción con la que Dios marcó el límite entre luz y tinieblas.",
+      blankOpts: ["separó", "mezcló", "escondió", "apagó"],
+      teachingQ: "¿Qué nos enseña el Día 1 sobre la Palabra de Dios?",
+      teachingOpts: [
+        "La Palabra de Dios tiene poder creador y establece orden frente al caos",
+        "La luz y las tinieblas son poderes iguales en lucha eterna",
+        "Dios necesitó materiales previos para crear la luz",
+        "La noche fue un accidente fuera del control de Dios"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "La Palabra de Dios tiene poder creador absoluto y establece orden y separación entre luz y tinieblas."
+    },
+    {
+      id: 2,
+      cueRatio: 0.31,
+      label: "Día 2 · La Expansión",
+      ref: "Génesis 1:6-8 (RVR1960)",
+      verse: "Luego dijo Dios: Haya expansión en medio de las aguas, y separe las aguas de las aguas. E hizo Dios la expansión, y separó las aguas que estaban debajo de la expansión, de las aguas que estaban sobre la expansión. Y fue así. Y llamó Dios a la expansión Cielos. Y fue la tarde y la mañana el día segundo.",
+      observeQ: "Observa cómo se elevan las nubes y se despeja el firmamento. ¿Cómo llamó Dios a la expansión?",
+      observeOpts: ["Cielos", "Mares", "Montes", "Estrellas"],
+      observeCorrect: 0,
+      blankWord: "expansión",
+      blankHint: "Palabra exacta de la RVR1960 para el espacio en medio de las aguas.",
+      blankOpts: ["expansión", "tormenta", "llanura", "oscuridad"],
+      teachingQ: "¿Cuál es la enseñanza principal del Día 2?",
+      teachingOpts: [
+        "Dios diseña con precisión el ambiente atmosférico necesario para sostener la vida",
+        "El cielo se formó sin orden ni propósito",
+        "Las aguas quedaron revueltas sin límites",
+        "Las nubes aparecieron antes que la luz"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "Dios prepara paso a paso un hábitat ordenado; cada acto creador responde a un diseño deliberado."
+    },
+    {
+      id: 3,
+      cueRatio: 0.44,
+      label: "Día 3 · Tierra y Vegetación",
+      ref: "Génesis 1:9-11 (RVR1960)",
+      verse: "Dijo también Dios: Júntense las aguas que están debajo de los cielos en un lugar, y descúbrase lo seco. Y fue así. Y llamó Dios a lo seco Tierra, y a la reunión de las aguas llamó Mares. Y vio Dios que era bueno. Después dijo Dios: Produzca la tierra hierba verde, hierba que dé semilla; árbol de fruto que dé fruto según su género, que su semilla esté en él, sobre la tierra. Y fue así.",
+      observeQ: "¡Mira cómo emerge la tierra y brotan los árboles! ¿Según qué principio dan fruto los árboles?",
+      observeOpts: [
+        "Según su género, con su semilla en él",
+        "Sin semillas y cambiando de especie al azar",
+        "Solo después de que el hombre los plantara",
+        "Únicamente en medio del mar"
+      ],
+      observeCorrect: 0,
+      blankWord: "género",
+      blankHint: "Término de la RVR1960 que expresa el orden biológico diseñado por Dios.",
+      blankOpts: ["género", "viento", "clima", "deseo"],
+      teachingQ: "¿Qué enseña Génesis 1:9-11 sobre la creación material?",
+      teachingOpts: [
+        "La tierra y la vegetación son buenas, fértiles y dotadas de orden para sostener la vida",
+        "La materia física es mala por naturaleza",
+        "Las plantas surgieron sin diseño ni propósito",
+        "Los mares carecen de límites puestos por Dios"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "La creación física es buena y ordenada; Dios dotó a la tierra de fecundidad y continuidad según su diseño."
+    },
+    {
+      id: 4,
+      cueRatio: 0.57,
+      label: "Día 4 · Lumbreras en los Cielos",
+      ref: "Génesis 1:14-16 (RVR1960)",
+      verse: "Dijo luego Dios: Haya lumbreras en la expansión de los cielos para separar el día de la noche; y sirvan de señales para las estaciones, para días y años, y sean por lumbreras en la expansión de los cielos para alumbrar sobre la tierra. Y fue así. E hizo Dios las dos grandes lumbreras; la lumbrera mayor para que señorease en el día, y la lumbrera menor para que señorease en la noche; hizo también las estrellas.",
+      observeQ: "Mira el cielo arriba: brillan el sol, la luna y las estrellas. ¿Para qué fueron puestas?",
+      observeOpts: [
+        "Para alumbrar la tierra y servir de señales para estaciones, días y años",
+        "Para ser adoradas como dioses del cielo",
+        "Para gobernar espiritualmente la voluntad humana",
+        "Para iluminar solo el fondo del abismo"
+      ],
+      observeCorrect: 0,
+      blankWord: "lumbreras",
+      blankHint: "Término exacto de la RVR1960 para el sol y la luna en la expansión.",
+      blankOpts: ["lumbreras", "deidades", "nubes", "coronas"],
+      teachingQ: "¿Cuál es la enseñanza central del Día 4?",
+      teachingOpts: [
+        "Los astros son creaturas funcionales al servicio del orden de Dios, nunca objetos de adoración",
+        "El sol y la luna tienen poder independiente de Dios",
+        "El tiempo carece de ciclos establecidos",
+        "Las estrellas fueron creadas antes que la tierra"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "El sol, la luna y las estrellas son obras creadas para medir el tiempo y alumbrar la tierra bajo la soberanía de Dios."
+    },
+    {
+      id: 5,
+      cueRatio: 0.70,
+      label: "Día 5 · Aves y Seres Marinos",
+      ref: "Génesis 1:20-21 (RVR1960)",
+      verse: "Dijo Dios: Produzcan las aguas seres vivientes, y aves que vuelen sobre la tierra, en la abierta expansión de los cielos. Y creó Dios los grandes monstruos marinos, y todo ser viviente que se mueve, que las aguas produjeron según su género, y toda ave alada según su especie. Y vio Dios que era bueno.",
+      observeQ: "¿Has visto las aves cruzar el cielo y la vida surgir en los mares? ¿Cómo evaluó Dios esta obra?",
+      observeOpts: [
+        "Y vio Dios que era bueno",
+        "Que aún les faltaba diseño",
+        "Que las aguas debían quedar vacías",
+        "Que las aves no debían volar"
+      ],
+      observeCorrect: 0,
+      blankWord: "vivientes",
+      blankHint: "Palabra que describe a los seres que Dios mandó producir a las aguas.",
+      blankOpts: ["vivientes", "inmóviles", "ocultos", "eternos"],
+      teachingQ: "¿Qué revela el Día 5 sobre el carácter del Creador?",
+      teachingOpts: [
+        "Dios llena los espacios que preparó con abundante vida diversa y se complace en su obra",
+        "La vida marina apareció sin intervención de Dios",
+        "Solo la tierra seca tiene valor ante el Creador",
+        "Los animales fueron creados sin orden ni especie"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "Primero Dios formó los espacios (Días 1-3) y luego los llenó de vida (Días 4-6); toda criatura refleja su sabiduría."
+    },
+    {
+      id: 6,
+      cueRatio: 0.83,
+      label: "Día 6 · Imagen y Semejanza",
+      ref: "Génesis 1:26-27 (RVR1960)",
+      verse: "Entonces dijo Dios: Hagamos al hombre a nuestra imagen, conforme a nuestra semejanza; y señoree en los peces del mar, en las aves de los cielos, en las bestias, en toda la tierra, y en todo animal que se arrastra sobre la tierra. Y creó Dios al hombre a su imagen, a imagen de Dios lo creó; varón y hembra los creó.",
+      observeQ: "La creación terrestre está completa. ¿Qué hace único al ser humano sobre toda criatura?",
+      observeOpts: [
+        "Fue creado a imagen y semejanza de Dios, varón y hembra, para administrar la creación",
+        "Fue creado igual que la hierba, sin responsabilidad",
+        "Fue creado para destruir la tierra sin límites",
+        "Solo el varón fue creado a imagen de Dios"
+      ],
+      observeCorrect: 0,
+      blankWord: "semejanza",
+      blankHint: "Palabra que acompaña a 'nuestra imagen' en Génesis 1:26.",
+      blankOpts: ["semejanza", "medida", "sombra", "estatura"],
+      teachingQ: "¿Cuál es la enseñanza fundamental de Génesis 1:26-27?",
+      teachingOpts: [
+        "Todo ser humano (varón y hembra) posee dignidad única como portador de la imagen de Dios y mayordomo de la tierra",
+        "El ser humano carece de propósito especial en la creación",
+        "Los animales gobiernan sobre el ser humano",
+        "Solo algunos pueblos llevan la imagen de Dios"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "El ser humano, varón y hembra, posee dignidad intrínseca por ser creado a imagen de Dios, con el llamado a administrar fielmente la creación."
+    },
+    {
+      id: 7,
+      cueRatio: 0.95,
+      label: "Día 7 · El Reposo Santificado",
+      ref: "Génesis 2:1-3 (RVR1960)",
+      verse: "Fueron, pues, acabados los cielos y la tierra, y todo el ejército de ellos. Y acabó Dios en el día séptimo la obra que hizo; y reposó el día séptimo de toda la obra que hizo. Y bendijo Dios al día séptimo, y lo santificó, porque en él reposó de toda la obra que había hecho en la creación.",
+      observeQ: "Una luz dorada serena baña toda la creación terminada. ¿Qué hizo Dios con el día séptimo?",
+      observeOpts: [
+        "Lo bendijo y lo santificó, porque en él reposó de toda su obra",
+        "Lo dejó vacío porque se quedó sin fuerzas",
+        "Lo usó para rehacer los cielos",
+        "Lo ocultó del ser humano"
+      ],
+      observeCorrect: 0,
+      blankWord: "santificó",
+      blankHint: "Acción de apartar el séptimo día como sagrado, junto con bendecirlo.",
+      blankOpts: ["santificó", "olvidó", "acortó", "dividió"],
+      teachingQ: "¿Cuál es la enseñanza central del séptimo día?",
+      teachingOpts: [
+        "La obra de Dios es perfecta y completa; el reposo santificado nos invita a descansar y reconocer su soberanía",
+        "Dios descansó porque se agotó creando el mundo",
+        "El trabajo no tiene ningún propósito bueno",
+        "La creación quedó incompleta al final del día seis"
+      ],
+      teachingCorrect: 0,
+      teachingSummary: "Dios no reposó por cansancio, sino porque su obra estaba perfectamente terminada; santificar el reposo honra al Creador."
+    }
+  ];
+
+  // =========================================================================
+  // AUDIO SFX + SPEECH
+  // =========================================================================
+  let audioCtx = null;
+  let voiceEnabled = true;
+
+  function playTone(freq, dur, type = 'triangle', vol = 0.13, delay = 0) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + dur);
+    } catch (e) {}
+  }
+  function sfxLock() { playTone(220, 0.2, 'sine', 0.16, 0); playTone(329.6, 0.25, 'triangle', 0.11, 0.07); }
+  function sfxWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.35, 'triangle', 0.13, i * 0.08)); }
+  function sfxWrong() { playTone(185, 0.22, 'sawtooth', 0.09, 0); playTone(146.8, 0.3, 'sawtooth', 0.09, 0.12); }
+
+  function speakText(text) {
+    if (!voiceEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES'; u.rate = 0.96;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  // =========================================================================
+  // STATE & TIMELINE ENGINE (WORKS FOR BOTH MP4 VIDEO & GENSHIN ANIME CANVAS)
+  // =========================================================================
+  const STORAGE_KEY = 'cronicas_verbo_acto1_v3';
+  let completedDays = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) completedDays = saved;
+  } catch (e) {}
+
+  const videoEl = document.getElementById('creation-video');
+  const animeCanvas = document.getElementById('anime-canvas');
+  const ctx = animeCanvas.getContext('2d');
+
+  let useVideoMode = false;
+  let isPlaying = false;
+  let quizOpen = false;
+  let virtualTime = 0;       // 0.0 to 1.0 normalized progress for anime mode
+  const VIRTUAL_DURATION = 42; // 42 seconds full creation sequence
+  let nextCueIdx = 0;
+
+  function findNextCue() {
+    for (let i = 0; i < STAGES.length; i++) {
+      if (!completedDays.includes(i)) return i;
+    }
+    return STAGES.length; // All done
+  }
+
+  function saveProgress() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(completedDays)); } catch (e) {}
+    nextCueIdx = findNextCue();
+    updateTimelineUI();
+  }
+
+  // Try auto-loading ./creacion.mp4 if user placed it inside the ZIP folder
+  function tryAutoLoadLocalVideo() {
+    videoEl.src = './creacion.mp4';
+    videoEl.addEventListener('loadedmetadata', () => {
+      if (videoEl.duration > 0) activateVideoMode('Video MP4');
+    }, { once: true });
+    videoEl.addEventListener('error', () => {
+      useVideoMode = false;
+      videoEl.style.display = 'none';
+      document.getElementById('hud-mode-tag').textContent = 'Animación Genshin';
+    }, { once: true });
+  }
+
+  function activateVideoMode(label) {
+    useVideoMode = true;
+    videoEl.style.display = 'block';
+    document.getElementById('hud-mode-tag').textContent = label;
+    if (isPlaying && !quizOpen) videoEl.play().catch(() => {});
+  }
+
+  // Manual Video File Picker
+  const fileInput = document.getElementById('video-file-input');
+  function triggerVideoPick() { fileInput.click(); }
+  document.getElementById('btn-load-video').onclick = triggerVideoPick;
+  document.getElementById('btn-intro-video').onclick = triggerVideoPick;
+
+  fileInput.onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    videoEl.src = url;
+    videoEl.load();
+    videoEl.onloadedmetadata = () => {
+      activateVideoMode('Video MP4');
+      videoEl.currentTime = 0;
+      nextCueIdx = findNextCue();
+      if (document.getElementById('intro-screen').classList.contains('open')) {
+        startExperience();
+      } else {
+        resumePlayback();
+      }
+    };
+  };
+
+  // =========================================================================
+  // FULLSCREEN & LANDSCAPE LOCK
+  // =========================================================================
+  async function requestHorizontalFullscreen() {
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('landscape');
+      }
+    } catch (e) {}
+  }
+  document.getElementById('btn-fs').onclick = requestHorizontalFullscreen;
+
+  // =========================================================================
+  // PLAYBACK CONTROL + AUTO-PAUSE AT EACH CREATION CHECKPOINT
+  // =========================================================================
+  const btnPlayPause = document.getElementById('btn-play-pause');
+  const timelineBar = document.getElementById('timeline-bar');
+  const quizOverlay = document.getElementById('quiz-overlay');
+
+  function pausePlayback() {
+    isPlaying = false;
+    btnPlayPause.textContent = '▶';
+    if (useVideoMode) videoEl.pause();
+  }
+
+  function resumePlayback() {
+    if (quizOpen) return;
+    isPlaying = true;
+    btnPlayPause.textContent = '❚❚';
+    if (useVideoMode) {
+      if (videoEl.ended) videoEl.currentTime = 0;
+      videoEl.play().catch(() => {});
+    } else {
+      if (virtualTime >= 0.995) virtualTime = 0;
+    }
+  }
+
+  btnPlayPause.onclick = () => {
+    if (isPlaying) pausePlayback();
+    else resumePlayback();
+  };
+
+  function triggerFlash() {
+    const fl = document.getElementById('flash-fx');
+    fl.style.opacity = '0.85';
+    setTimeout(() => { fl.style.opacity = '0'; }, 120);
+  }
+
+  // =========================================================================
+  // GENSHIN × MILLIONAIRE PAUSE QUESTION ENGINE
+  // =========================================================================
+  const srHead = document.getElementById('sr-head');
+  const srVerse = document.getElementById('sr-verse');
+  const qStep = document.getElementById('q-step');
+  const qText = document.getElementById('q-text');
+  const optsGrid = document.getElementById('opts-grid');
+  const qFeedback = document.getElementById('q-feedback');
+  const btnNext = document.getElementById('btn-next');
+
+  let activeStage = null;
+  let activeStep = 0; // 0: Observe, 1: RVR1960 Word, 2: Teaching
+  let locking = false;
+
+  function maskSpanishWord(verse, word) {
+    const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(^|[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ])(${esc})(?=$|[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ])`, 'i');
+    return verse.replace(re, `$1<span class="blank-slot">_____</span>`);
+  }
+
+  function pauseAndAsk(stageIdx) {
+    pausePlayback();
+    activeStage = STAGES[stageIdx];
+    activeStep = 0;
+    quizOpen = true;
+    timelineBar.classList.add('hidden');
+    quizOverlay.classList.add('show');
+    document.getElementById('hud-title').textContent = `${activeStage.label} · ${activeStage.ref}`;
+    renderQuizStep();
+    playTone(523.25, 0.3, 'triangle', 0.12);
+    speakText(`${activeStage.label}. ${activeStage.ref}. ${activeStage.verse}`);
+  }
+
+  function renderQuizStep() {
+    locking = false;
+    qFeedback.style.display = 'none';
+    btnNext.style.display = 'none';
+    srHead.textContent = `✦ ${activeStage.label} · ${activeStage.ref}`;
+    optsGrid.innerHTML = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    let items = [];
+    let okMsg = '';
+
+    if (activeStep === 0) {
+      srVerse.innerHTML = activeStage.verse;
+      qStep.textContent = '✦ Paso 1 de 3 · ¿Has visto la Creación?';
+      qText.textContent = activeStage.observeQ;
+      items = activeStage.observeOpts.map((t, i) => ({ t, ok: i === activeStage.observeCorrect }));
+      okMsg = '¡Bien observado! Ahora fijemos la palabra exacta de la RVR1960.';
+    } else if (activeStep === 1) {
+      srVerse.innerHTML = maskSpanishWord(activeStage.verse, activeStage.blankWord);
+      qStep.textContent = '✦ Paso 2 de 3 · Exactitud RVR1960';
+      qText.textContent = `Palabra exacta que falta (Pista: ${activeStage.blankHint})`;
+      items = activeStage.blankOpts.map((w) => ({ t: w, ok: w.toLowerCase() === activeStage.blankWord.toLowerCase() }));
+      okMsg = `¡Exacto: "${activeStage.blankWord}"! Fiel a la Reina-Valera 1960.`;
+    } else {
+      srVerse.innerHTML = activeStage.verse;
+      qStep.textContent = '✦ Paso 3 de 3 · Enseñanza Central';
+      qText.textContent = activeStage.teachingQ;
+      items = activeStage.teachingOpts.map((t, i) => ({ t, ok: i === activeStage.teachingCorrect }));
+      okMsg = `¡Guardado en el Códice! ${activeStage.teachingSummary}`;
+    }
+
+    items.sort(() => Math.random() - 0.5);
+
+    items.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'g-opt';
+      btn.innerHTML = `<span class="opt-key">✦ ${letters[idx]}:</span><span>${item.t}</span>`;
+      btn.onclick = () => {
+        if (locking) return;
+        locking = true;
+        btn.classList.add('locked');
+        sfxLock();
+        setTimeout(() => {
+          btn.classList.remove('locked');
+          if (item.ok) {
+            btn.classList.add('correct');
+            optsGrid.querySelectorAll('.g-opt').forEach(b => b.disabled = true);
+            qFeedback.style.display = 'block';
+            qFeedback.style.borderColor = 'var(--ok)';
+            qFeedback.textContent = okMsg;
+            btnNext.style.display = 'inline-block';
+            btnNext.textContent = activeStep < 2 ? 'Siguiente ▶' : '✦ Continuar Creación ▶';
+            sfxWin();
+          } else {
+            btn.classList.add('wrong');
+            qFeedback.style.display = 'block';
+            qFeedback.style.borderColor = 'var(--err)';
+            qFeedback.textContent = 'Revisa la cita RVR1960 arriba e intenta otra opción.';
+            sfxWrong();
+            locking = false;
+          }
+        }, 380);
+      };
+      optsGrid.appendChild(btn);
+    });
+  }
+
+  btnNext.onclick = () => {
+    if (activeStep < 2) {
+      activeStep++;
+      renderQuizStep();
+    } else {
+      if (!completedDays.includes(activeStage.id)) {
+        completedDays.push(activeStage.id);
+        saveProgress();
+      }
+      quizOpen = false;
+      quizOverlay.classList.remove('show');
+      timelineBar.classList.remove('hidden');
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      triggerFlash();
+      resumePlayback();
+    }
+  };
+
+  document.getElementById('btn-read').onclick = () => {
+    if (activeStage) speakText(`${activeStage.ref}. ${activeStage.verse}`);
+  };
+
+  // =========================================================================
+  // TIMELINE UI (8 CONSTELLATION STARS)
+  // =========================================================================
+  const trackWrap = document.getElementById('track-wrap');
+  const trackFill = document.getElementById('track-fill');
+  const starNodes = [];
+
+  STAGES.forEach((s, i) => {
+    const node = document.createElement('div');
+    node.className = 'star-node';
+    node.style.left = `${s.cueRatio * 100}%`;
+    node.title = s.label;
+    node.onclick = () => {
+      if (useVideoMode && videoEl.duration) {
+        videoEl.currentTime = s.cueRatio * videoEl.duration;
+      } else {
+        virtualTime = s.cueRatio;
+      }
+      pauseAndAsk(i);
+    };
+    trackWrap.appendChild(node);
+    starNodes.push(node);
+  });
+
+  function updateTimelineUI() {
+    document.getElementById('btn-codex').textContent = `📜 ${completedDays.length}/${STAGES.length}`;
+    document.getElementById('day-counter').textContent = completedDays.length >= STAGES.length
+      ? '¡Listo!'
+      : `Día ${Math.max(0, completedDays.length - 1)}/7`;
+    starNodes.forEach((n, i) => {
+      n.className = 'star-node' + (completedDays.includes(i) ? ' done' : (i === nextCueIdx ? ' active' : ''));
+    });
+  }
+
+  // =========================================================================
+  // GENSHIN IMPACT CEL-SHADED ANIME CANVAS ANIMATION (FALLBACK / BUILT-IN)
+  // =========================================================================
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    animeCanvas.width = Math.floor(window.innerWidth * dpr);
+    animeCanvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function lerp(a, b, t) { return a + (b - a) * Math.max(0, Math.min(1, t)); }
+  function lerpRGB(c1, c2, t) {
+    const k = Math.max(0, Math.min(1, t));
+    return `rgb(${Math.round(lerp(c1[0], c2[0], k))},${Math.round(lerp(c1[1], c2[1], k))},${Math.round(lerp(c1[2], c2[2], k))})`;
+  }
+
+  // Pre-generated stars & clouds for smooth 60fps cel-shaded art
+  const bgStars = Array.from({ length: 90 }, (_, i) => ({
+    x: (Math.sin(i * 12.9898) * 43758.5453) % 1,
+    y: Math.abs((Math.cos(i * 78.233) * 19341.23) % 1) * 0.58,
+    r: 1 + (i % 3) * 0.7,
+    tw: i * 0.6
+  })).map(s => ({ ...s, x: Math.abs(s.x) }));
+
+  const celClouds = Array.from({ length: 7 }, (_, i) => ({
+    x: (i / 7) * 1.2 - 0.1,
+    y: 0.14 + (i % 3) * 0.08,
+    scale: 0.75 + (i % 3) * 0.35,
+    speed: 0.008 + (i % 3) * 0.004
+  }));
+
+  function drawGenshinScene(prog, t) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const horizon = h * 0.62;
+
+    // Stage progress factors (0 to 1)
+    const pLight  = Math.max(0, Math.min(1, (prog - 0.10) / 0.12)); // Day 1
+    const pSky    = Math.max(0, Math.min(1, (prog - 0.24) / 0.12)); // Day 2
+    const pLand   = Math.max(0, Math.min(1, (prog - 0.37) / 0.12)); // Day 3
+    const pAstros = Math.max(0, Math.min(1, (prog - 0.50) / 0.12)); // Day 4
+    const pLife   = Math.max(0, Math.min(1, (prog - 0.63) / 0.12)); // Day 5
+    const pHuman  = Math.max(0, Math.min(1, (prog - 0.76) / 0.12)); // Day 6
+    const pRest   = Math.max(0, Math.min(1, (prog - 0.89) / 0.10)); // Day 7
+
+    // 1. Sky Gradient (Void -> Dawn -> Mondstadt Azure -> Golden Celestial Rest)
+    const topCol = pRest > 0
+      ? lerpRGB([46, 128, 218], [52, 86, 162], pRest)
+      : lerpRGB([6, 10, 24], [46, 128, 218], pLight);
+    const botCol = pRest > 0
+      ? lerpRGB([154, 218, 255], [248, 206, 134], pRest)
+      : lerpRGB([12, 22, 46], [154, 218, 255], pLight);
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+    skyGrad.addColorStop(0, topCol);
+    skyGrad.addColorStop(1, botCol);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Stars (Day 0 & Day 4)
+    const starAlpha = Math.max(0.25 * (1 - pLight), pAstros * 0.75);
+    if (starAlpha > 0.02) {
+      bgStars.forEach(s => {
+        const tw = 0.55 + 0.45 * Math.sin(t * 2.5 + s.tw);
+        ctx.fillStyle = `rgba(255, 248, 220, ${starAlpha * tw})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // 3. Day 1: Golden God-Rays bursting from center
+    if (pLight > 0.01) {
+      ctx.save();
+      ctx.translate(w * 0.5, horizon * 0.45);
+      for (let i = 0; i < 9; i++) {
+        ctx.rotate(Math.PI / 9);
+        const rayGrad = ctx.createLinearGradient(0, 0, 0, h * 0.9);
+        rayGrad.addColorStop(0, `rgba(255, 236, 168, ${0.22 * pLight})`);
+        rayGrad.addColorStop(1, 'rgba(255, 236, 168, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.lineTo(68, h * 0.9); ctx.lineTo(-68, h * 0.9);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 4. Day 4: Sun & Crescent Moon (Genshin Cel-Shaded Glow)
+    if (pAstros > 0.01) {
+      const sunX = w * 0.76;
+      const sunY = lerp(horizon + 40, h * 0.22, pAstros);
+      const glow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 95);
+      glow.addColorStop(0, 'rgba(255, 245, 196, 0.95)');
+      glow.addColorStop(0.35, 'rgba(255, 214, 102, 0.45)');
+      glow.addColorStop(1, 'rgba(255, 214, 102, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 95, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
+
+      // Moon left
+      const moonX = w * 0.2;
+      const moonY = lerp(horizon + 30, h * 0.24, pAstros);
+      ctx.fillStyle = 'rgba(220, 238, 255, 0.9)';
+      ctx.beginPath(); ctx.arc(moonX, moonY, 16, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 5. Day 2: Stylized Anime Clouds drifting
+    if (pSky > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = pSky * 0.9;
+      celClouds.forEach(c => {
+        const cx = ((c.x + t * c.speed) % 1.3 - 0.15) * w;
+        const cy = c.y * h;
+        const s = c.scale * 34;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, s, 0, Math.PI * 2);
+        ctx.arc(cx + s * 0.9, cy + 4, s * 0.75, 0, Math.PI * 2);
+        ctx.arc(cx - s * 0.85, cy + 6, s * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // 6. Ocean / Deep Waters with Shimmering Waves
+    const seaGrad = ctx.createLinearGradient(0, horizon, 0, h);
+    seaGrad.addColorStop(0, lerpRGB([10, 24, 52], [28, 126, 194], pLight));
+    seaGrad.addColorStop(1, lerpRGB([4, 10, 24], [14, 68, 128], pLight));
+    ctx.fillStyle = seaGrad;
+    ctx.fillRect(0, horizon, w, h - horizon);
+
+    // Animated wave highlights
+    ctx.strokeStyle = `rgba(180, 235, 255, ${0.18 + pLight * 0.25})`;
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 7; i++) {
+      const wy = horizon + 14 + i * ((h - horizon) / 7);
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 24) {
+        const dy = Math.sin(x * 0.02 + t * 2 + i) * 4;
+        if (x === 0) ctx.moveTo(x, wy + dy);
+        else ctx.lineTo(x, wy + dy);
+      }
+      ctx.stroke();
+    }
+
+    // 7. Day 3: Mondstadt-style Lush Green Hills & Stylized Pine/Fruit Trees emerging
+    if (pLand > 0.01) {
+      const lift = (1 - pLand) * 140;
+      // Distant pastel mountain silhouette
+      ctx.fillStyle = lerpRGB([40, 88, 126], [88, 146, 178], pLight);
+      ctx.beginPath();
+      ctx.moveTo(0, horizon + 10 + lift);
+      ctx.lineTo(w * 0.18, horizon - 75 + lift);
+      ctx.lineTo(w * 0.36, horizon - 20 + lift);
+      ctx.lineTo(w * 0.56, horizon - 90 + lift);
+      ctx.lineTo(w * 0.78, horizon - 30 + lift);
+      ctx.lineTo(w, horizon - 65 + lift);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+
+      // Foreground rolling green valley
+      const hillGrad = ctx.createLinearGradient(0, horizon - 20 + lift, 0, h);
+      hillGrad.addColorStop(0, '#54b85e');
+      hillGrad.addColorStop(1, '#266e3d');
+      ctx.fillStyle = hillGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, horizon + 28 + lift);
+      ctx.quadraticCurveTo(w * 0.26, horizon - 38 + lift, w * 0.52, horizon + 18 + lift);
+      ctx.quadraticCurveTo(w * 0.80, horizon - 34 + lift, w, horizon + 20 + lift);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+
+      // Stylized Trees growing
+      const treeXs = [0.12, 0.22, 0.32, 0.68, 0.79, 0.88];
+      treeXs.forEach((tx, idx) => {
+        const x = tx * w;
+        const y = horizon + 18 + (idx % 2) * 14 + lift;
+        const sc = pLand * (0.85 + (idx % 3) * 0.18);
+        ctx.fillStyle = '#6b4226';
+        ctx.fillRect(x - 4 * sc, y - 24 * sc, 8 * sc, 26 * sc);
+        ctx.fillStyle = idx % 2 ? '#2e8544' : '#45a852';
+        ctx.beginPath();
+        ctx.moveTo(x, y - 68 * sc); ctx.lineTo(x - 24 * sc, y - 20 * sc); ctx.lineTo(x + 24 * sc, y - 20 * sc);
+        ctx.closePath(); ctx.fill();
+      });
+    }
+
+    // 8. Day 5: Soaring Birds in the Sky
+    if (pLife > 0.01) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 6; i++) {
+        const bx = (((i * 0.17) + t * 0.06) % 1.2 - 0.1) * w;
+        const by = h * (0.22 + (i % 3) * 0.08) + Math.sin(t * 3 + i) * 8;
+        const flap = Math.sin(t * 9 + i) * 7;
+        ctx.beginPath();
+        ctx.moveTo(bx - 12, by + flap);
+        ctx.quadraticCurveTo(bx - 5, by - 6, bx, by);
+        ctx.quadraticCurveTo(bx + 5, by - 6, bx + 12, by + flap);
+        ctx.stroke();
+      }
+    }
+
+    // 9. Day 6: Golden Sanctuary Pillar & Silhouetted Traveler in Valley
+    if (pHuman > 0.01) {
+      const cx = w * 0.5;
+      const cy = horizon + 42;
+      ctx.save();
+      ctx.globalAlpha = pHuman;
+      const aura = ctx.createRadialGradient(cx, cy - 28, 4, cx, cy - 28, 70);
+      aura.addColorStop(0, 'rgba(255, 232, 150, 0.8)');
+      aura.addColorStop(1, 'rgba(255, 232, 150, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(cx, cy - 28, 70, 0, Math.PI * 2); ctx.fill();
+
+      // Stylized Genshin Traveler silhouette with flowing cape
+      ctx.fillStyle = '#1c2b4f';
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy); ctx.lineTo(cx - 18 - Math.sin(t * 4) * 4, cy + 2);
+      ctx.lineTo(cx - 6, cy - 28); ctx.lineTo(cx + 8, cy - 28); ctx.lineTo(cx + 12, cy);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f5d5b0';
+      ctx.beginPath(); ctx.arc(cx + 1, cy - 34, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 10. Day 7: Celestial Golden Aurora Particles
+    const particleCount = pRest > 0 ? 45 : 22;
+    for (let i = 0; i < particleCount; i++) {
+      const px = ((i * 73.1 + t * 14) % w);
+      const py = (h - ((i * 51.7 + t * 24) % h));
+      const a = 0.35 + 0.45 * Math.sin(t * 3 + i);
+      ctx.fillStyle = pRest > 0 ? `rgba(255, 230, 140, ${a})` : `rgba(120, 230, 255, ${a * 0.7})`;
+      ctx.beginPath();
+      ctx.arc(px, py, pRest > 0 ? 2.6 : 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // =========================================================================
+  // MAIN LOOP (MONITORS PAUSE CHECKPOINTS FOR BOTH VIDEO & ANIME)
+  // =========================================================================
+  let lastTs = performance.now();
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min((now - lastTs) / 1000, 0.05);
+    lastTs = now;
+
+    let prog = virtualTime;
+
+    if (useVideoMode && videoEl.duration > 0) {
+      prog = videoEl.currentTime / videoEl.duration;
+    } else {
+      if (isPlaying && !quizOpen) {
+        virtualTime = Math.min(1, virtualTime + dt / VIRTUAL_DURATION);
+        if (virtualTime >= 1) pausePlayback();
+      }
+      prog = virtualTime;
+      drawGenshinScene(prog, now / 1000);
+    }
+
+    trackFill.style.width = `${Math.min(100, prog * 100)}%`;
+
+    // Auto-pause when reaching the next uncompleted creation checkpoint!
+    if (isPlaying && !quizOpen && nextCueIdx < STAGES.length) {
+      if (prog >= STAGES[nextCueIdx].cueRatio) {
+        pauseAndAsk(nextCueIdx);
+      }
+    }
+  }
+
+  // =========================================================================
+  // UI BUTTONS & INIT
+  // =========================================================================
+  function startExperience() {
+    document.getElementById('intro-screen').classList.remove('open');
+    requestHorizontalFullscreen();
+    nextCueIdx = findNextCue();
+    updateTimelineUI();
+    resumePlayback();
+  }
+
+  document.getElementById('btn-start').onclick = startExperience;
+
+  document.getElementById('btn-voice').onclick = (e) => {
+    voiceEnabled = !voiceEnabled;
+    e.target.textContent = voiceEnabled ? '🔊 Voz' : '🔇 Voz';
+    if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+  };
+
+  let fIdx = 0;
+  const fScales = [1, 1.12, 1.24];
+  document.getElementById('btn-font').onclick = (e) => {
+    fIdx = (fIdx + 1) % fScales.length;
+    document.documentElement.style.setProperty('--font-scale', fScales[fIdx]);
+    e.target.textContent = fIdx === 0 ? 'A+' : (fIdx === 1 ? 'A++' : 'A');
+  };
+
+  const codexScreen = document.getElementById('codex-screen');
+  document.getElementById('btn-codex').onclick = () => {
+    const list = document.getElementById('codex-list');
+    if (!completedDays.length) {
+      list.innerHTML = '<p>Aún no has completado ninguna cita. Inicia el video para desbloquear cada día de la Creación.</p>';
+    } else {
+      list.innerHTML = STAGES.filter(s => completedDays.includes(s.id)).map(s => `
+        <div class="codex-item">
+          <h4>✦ ${s.label} — ${s.ref}</h4>
+          <p style="font-style:italic; color:#fff8e6;">"${s.verse}"</p>
+          <p style="color:var(--anemo-cyan);"><strong>Enseñanza:</strong> ${s.teachingSummary}</p>
+        </div>
+      `).join('');
+    }
+    codexScreen.classList.add('open');
+  };
+  document.getElementById('btn-codex-close').onclick = () => codexScreen.classList.remove('open');
+
+  document.getElementById('btn-reset').onclick = () => {
+    completedDays = [];
+    virtualTime = 0;
+    if (useVideoMode) videoEl.currentTime = 0;
+    saveProgress();
+    codexScreen.classList.remove('open');
+    quizOpen = false;
+    quizOverlay.classList.remove('show');
+    timelineBar.classList.remove('hidden');
+    resumePlayback();
+  };
+
+  nextCueIdx = findNextCue();
+  updateTimelineUI();
+  tryAutoLoadLocalVideo();
+  requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
