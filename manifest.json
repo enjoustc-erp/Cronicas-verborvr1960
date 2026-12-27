@@ -1,12 +1,12 @@
 {
-  "name": "Crónicas del Verbo: Acto I (RVR1960)",
+  "name": "Crónicas del Verbo: Acto I v5 (RVR1960)",
   "short_name": "Crónicas Verbo",
-  "description": "Acto I interactivo en formato horizontal estilo Genshin Impact: video de la Creación (Génesis 1:1–2:3) con pausas automáticas y preguntas RVR1960.",
+  "description": "Juego interactivo horizontal estilo Genshin Impact × Millonario con audio/voz coordinada y gráficos mejorados (Génesis 1:1–2:3, RVR1960).",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#0b1120",
-  "theme_color": "#0b1120",
+  "background_color": "#091020",
+  "theme_color": "#091020",
   "lang": "es",
   "icons": [
     {

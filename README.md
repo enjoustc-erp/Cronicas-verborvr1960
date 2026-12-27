@@ -1,19 +1,12 @@
-# Crónicas del Verbo — Acto I: La Creación (RVR1960)
+# Crónicas del Verbo — Acto I v5 (RVR1960)
 
-Juego interactivo en formato horizontal estilo *Genshin Impact* basado estrictamente en la **Biblia Reina-Valera 1960 (Génesis 1:1 – 2:3)**.
+Juego interactivo en formato horizontal estilo *Genshin Impact* × *¿Quién Quiere Ser Millonario?* con base cerrada en la Biblia Reina-Valera 1960 (Génesis 1:1–2:3).
 
-## Características
-- **Exactitud estricta RVR1960:** Base de datos cerrada con los 8 hitos de la Creación (El Principio + Días 1 al 7).
-- **Pausas automáticas y preguntas en vivo:** Cada día se pausa automáticamente para mostrar la cita y 3 pasos (Observación, Palabra exacta RVR1960 y Enseñanza central) sin ventanas bloqueantes.
-- **Formato horizontal y PWA:** Listo para instalarse en Android/iOS o empaquetarse en `.apk` vía PWABuilder / WebIntoApp.
-
-## Cómo agregar tu video MP4 (Opcional)
-1. Coloca tu archivo de video en la raíz del repositorio con el nombre exacto **`creacion.mp4`**.
-2. La aplicación lo detectará y reproducirá automáticamente con las 8 pausas sincronizadas.
-3. Si no agregas el archivo, se reproducirá la animación integrada estilo *Genshin Impact*.
-
-## Publicar gratis en GitHub Pages
-1. Sube todos los archivos de esta carpeta a la raíz de tu repositorio en GitHub.
-2. Ve a **Settings → Pages**.
-3. En **Build and deployment**, selecciona **Deploy from a branch**, rama **`main`** y carpeta **`/ (root)`**.
-4. Guarda y en 1–2 minutos tendrás tu enlace HTTPS listo para abrir o instalar en el celular.
+## Estructura lista para GitHub Pages
+- `index.html`: aplicación completa.
+- `manifest.json` y `sw.js`: soporte PWA (pantalla completa horizontal).
+- `icon-192.png` y `icon-512.png`: íconos de la app.
+- `.nojekyll`: evita procesamiento Jekyll en GitHub Pages.
+- `.gitignore`: excluye archivos temporales.
+- `videos/`: coloca `dia1.mp4` ... `dia7.mp4` (opcional).
+- `audios/`: coloca `dia1.mp3` ... `dia7.mp3` (opcional).
